@@ -16,6 +16,17 @@ function getResolvedSystemPrompt(config: LinguiTranslateAiConfig) {
   return config.systemPrompt?.trim() || getTranslationSystemPrompt();
 }
 
+export function getTranslationMode(onlyEmptyTranslations: boolean) {
+  return onlyEmptyTranslations ? "empty_only" : "full_repair";
+}
+
+export function buildTranslationPayload<T extends Record<string, unknown>>(
+  payload: T,
+  mode: string,
+) {
+  return JSON.stringify({ ...payload, mode });
+}
+
 type TranslateCommandOptions = {
   onlyEmpty?: boolean;
   locale?: string;
@@ -612,8 +623,9 @@ async function requestTranslationBatch({
       ? `\n\nThis is translation attempt ${attempt}. The target maps still contain ${emptyCount} empty translations. You MUST return corrections for every target translation that is empty.`
       : "";
   const systemPrompt = getResolvedSystemPrompt(config) + retryInstruction;
-  const sourcePayload = JSON.stringify({ srcs });
-  const targetPayload = JSON.stringify({ files });
+  const mode = getTranslationMode(config.onlyEmptyTranslations);
+  const sourcePayload = buildTranslationPayload({ srcs }, mode);
+  const targetPayload = buildTranslationPayload({ files }, mode);
   const maybeCacheControl = config.openrouter.cache.enabled
     ? { cache_control: { type: "ephemeral", ttl: config.openrouter.cache.ttl } }
     : {};
