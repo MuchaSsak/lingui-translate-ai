@@ -1,3 +1,12 @@
+## [1.0.3](https://github.com/MuchaSsak/lingui-translate-ai/compare/v1.0.2...v1.0.3) (2026-07-08)
+
+
+### Bug Fixes
+
+* harden system prompt ([258aca0](https://github.com/MuchaSsak/lingui-translate-ai/commit/258aca0361f7549a8eeaf54ba9dc96069db03208))
+
+
+
 ## [1.0.2](https://github.com/MuchaSsak/lingui-translate-ai/compare/v1.0.0...v1.0.2) (2026-06-27)
 
 
