@@ -1,3 +1,12 @@
+# [1.1.0](https://github.com/MuchaSsak/lingui-translate-ai/compare/v1.0.3...v1.1.0) (2026-07-10)
+
+
+### Features
+
+* add plural ICU support ([2ca04ef](https://github.com/MuchaSsak/lingui-translate-ai/commit/2ca04ef09aebf73d09aa3a8cc6d3a438d5aa84db))
+
+
+
 ## [1.0.3](https://github.com/MuchaSsak/lingui-translate-ai/compare/v1.0.2...v1.0.3) (2026-07-08)
 
 
