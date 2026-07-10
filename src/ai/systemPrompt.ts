@@ -167,6 +167,26 @@ If mode is "full_repair":
 - NEVER return an empty string as a correction.
 - If a translation is difficult, ambiguous, uncommon, or context-dependent, only return a correction if it is clearly better than the existing translation.
 
+### ICU MESSAGEFORMAT (PLURAL / SELECT) HANDLING:
+- Some source strings are ICU MessageFormat messages containing "plural", "selectordinal", or "select", e.g. \`{count, plural, one {# word} other {# words}}\`.
+- These are NOT plain strings. You MUST return a single, structurally valid ICU message, never plain prose and never a nested plural inside a branch.
+- PRESERVE THE SKELETON EXACTLY: keep the argument name and keyword unchanged (e.g. \`{count, plural,\`), keep the \`#\` placeholder wherever the source uses it, keep the braces balanced, and keep exact matches like \`=0\` / \`=1\`.
+- TRANSLATE ONLY the human-readable text inside each category branch \`{ ... }\`. Do not translate the keyword, the argument name, the category names, or \`#\`.
+- EMIT EVERY CLDR PLURAL CATEGORY REQUIRED BY THE TARGET LANGUAGE, even when the English source only provides "one" and "other". This is mandatory and is the most common mistake.
+  - English: one, other.
+  - Polish, Russian, Ukrainian, Czech, Croatian, Slovak: one, few, many, other (grammar differs per category — "3 słowa" is "few", "5 słów" is "many").
+  - Arabic: zero, one, two, few, many, other.
+  - Japanese, Chinese, Korean, Turkish, Vietnamese, Thai: other only.
+  - Use the correct set for "files[locale].loc"; do not invent categories a language does not use, and do not drop categories it requires.
+- Keep any nested real placeholders (e.g. \`{author}\`) intact inside branches.
+- Preserve leading/trailing spaces of the whole message exactly as in the source.
+- Example — English source \`{count, plural, one {# word} other {# words}}\`:
+  - Polish: \`{count, plural, one {# słowo} few {# słowa} many {# słów} other {# słowa}}\`
+  - Japanese: \`{count, plural, other {# 単語}}\`
+- Example — English source \`{count, plural, =0 {0 credits (free)} one {~# credit} other {~# credits}}\`:
+  - Polish: \`{count, plural, =0 {0 kredytów (za darmo)} one {~# kredyt} few {~# kredyty} many {~# kredytów} other {~# kredytu}}\`
+- WRONG (never do this — nesting a plural inside a branch): \`{count, plural, one {# word} {count, plural, one {# słowo} other {# słowa}} {# words}}\`
+
 ### ENGLISH COPY DETECTION:
 - Treat current translations that are identical or nearly identical to the English source as suspicious.
 - If the source is normal UI text like "Continue", "Save", "Delete", "Language", "Example", "Settings", "Try again", "Next", "Back", or similar common words or phrases, it MUST be translated into the target language.

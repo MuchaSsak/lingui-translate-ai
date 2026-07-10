@@ -154,6 +154,52 @@ function hasAllIntegrityTokens(source: string, target: string) {
   const sourceTokens = getIntegrityTokens(source);
   return sourceTokens.every((token) => target.includes(token));
 }
+
+// ICU MessageFormat choice messages (plural / selectordinal / select) e.g.
+// `{count, plural, one {# item} other {# items}}`.
+const ICU_CHOICE_REGEX =
+  /\{\s*[a-zA-Z0-9_]+\s*,\s*(?:plural|selectordinal|select)\s*,/;
+function isIcuChoiceMessage(source: string) {
+  return ICU_CHOICE_REGEX.test(source);
+}
+
+// Structural validation for ICU choice messages. The plain integrity-token
+// approach cannot be used here: its tokens are the inner `{leaf text}` blocks
+// (e.g. `{# word}`), which legitimately change when translated. Re-injecting
+// them corrupts the message. Instead we verify the translation is a structurally
+// sound choice message: same argument + keyword, balanced braces, an `other`
+// branch, and the `#` placeholder preserved when the source uses it. The target
+// is allowed (and expected) to add categories the source lacks — a target
+// language's CLDR rules may require `few`/`many`/`zero`/`two`.
+function isValidIcuChoice(source: string, target: string) {
+  if (typeof target !== "string" || !target.trim()) return false;
+
+  const header = source.match(
+    /\{\s*([a-zA-Z0-9_]+)\s*,\s*(plural|selectordinal|select)\s*,/,
+  );
+  if (!header) return true;
+  const [, argName, keyword] = header;
+
+  const targetHeader = new RegExp(
+    `\\{\\s*${argName}\\s*,\\s*${keyword}\\s*,`,
+  );
+  if (!targetHeader.test(target)) return false;
+
+  let depth = 0;
+  for (const char of target) {
+    if (char === "{") depth += 1;
+    else if (char === "}") {
+      depth -= 1;
+      if (depth < 0) return false;
+    }
+  }
+  if (depth !== 0) return false;
+
+  if (!/\bother\s*\{/.test(target)) return false;
+  if (source.includes("#") && !target.includes("#")) return false;
+
+  return true;
+}
 function addTokenAtSourcePosition({
   source,
   target,
@@ -191,6 +237,16 @@ function addTokenAtSourcePosition({
 function repairIntegrityTokens(source: string, target: string) {
   if (typeof target !== "string" || !target.trim()) {
     return { value: target, didRepair: false, isValid: false };
+  }
+  // ICU choice messages must not go through leaf-token repair (it would splice
+  // the untranslated English branches back in). Trust the model's output but
+  // validate its structure so we never write a broken plural.
+  if (isIcuChoiceMessage(source)) {
+    return {
+      value: target,
+      didRepair: false,
+      isValid: isValidIcuChoice(source, target),
+    };
   }
   let repaired = target;
   const sourceTokens = getIntegrityTokens(source);
